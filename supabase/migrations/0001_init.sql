@@ -37,7 +37,7 @@ create table public.attendances (
   primary key (user_id, attended_on)
 );
 
--- 상품. id 는 구글 시트의 상품 코드와 같은 값을 쓴다.
+-- 상품
 create table public.items (
   id          text primary key,
   name        text not null,

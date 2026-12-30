@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { errorMessage } from '../lib/errors.js'
-import { dayLabel, koreaDate, pastDaysOfMonth } from '../lib/date.js'
+
+const timeFormat = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul', hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit',
+})
 
 export default function AttendancePage({ profile, reloadProfile }) {
   const [data, setData] = useState(null)
@@ -9,21 +12,13 @@ export default function AttendancePage({ profile, reloadProfile }) {
   const [message, setMessage] = useState(null)
 
   const load = useCallback(async () => {
-    const today = koreaDate()
-    const [attendances, settings] = await Promise.all([
-      supabase.from('attendances').select('attended_on').gte('attended_on', `${today.slice(0, 8)}01`),
+    const [ranking, settings] = await Promise.all([
+      supabase.rpc('attendance_ranking'),
       supabase.from('settings').select('attendance_reward').single(),
     ])
-    const error = attendances.error ?? settings.error
-    if (error) {
-      setMessage({ type: 'error', text: errorMessage(error) })
-      return
-    }
-    setData({
-      today,
-      reward: settings.data.attendance_reward,
-      attended: new Set(attendances.data.map((row) => row.attended_on)),
-    })
+    const error = ranking.error ?? settings.error
+    if (error) setMessage({ type: 'error', text: errorMessage(error) })
+    else setData({ ranking: ranking.data, reward: settings.data.attendance_reward })
   }, [])
 
   useEffect(() => {
@@ -45,45 +40,38 @@ export default function AttendancePage({ profile, reloadProfile }) {
   const notice = message && <p className={`message ${message.type}`} role="status">{message.text}</p>
   if (!data) return <div className="notice">{notice ?? '불러오는 중…'}</div>
 
-  const { attended, today } = data
-  const done = attended.has(today)
-  const pastDays = pastDaysOfMonth(today, koreaDate(new Date(profile.created_at)))
-  const points = [
-    ['출석', profile.attendance_points],
-    ['추가 활동', profile.bonus_points],
-    ['사용', profile.spent_points],
-  ]
+  const { ranking, reward } = data
+  const done = ranking.some((row) => row.is_me)
 
   return (
     <>
       <section className="today" aria-label="오늘 출석">
         <button className="main-button" onClick={checkIn} disabled={busy || done}>
-          {done ? '오늘 출석 완료' : `출석하고 ${data.reward}포인트 받기`}
+          {done ? '오늘 출석 완료' : `출석하고 ${reward}포인트 받기`}
         </button>
         {notice}
       </section>
 
-      <h2 className="list-title">포인트</h2>
-      <ul>
-        {points.map(([name, value]) => (
-          <li key={name} className="row">
-            <span className="grow">{name}</span>
-            <span className="value">{value.toLocaleString()}P</span>
-          </li>
-        ))}
-      </ul>
+      <p className="row">
+        <span className="grow">남은 포인트</span>
+        <span className="value">{profile.total_points.toLocaleString()}P</span>
+      </p>
 
-      <h2 className="list-title">이번 달 출석 {attended.size}일</h2>
-      <ul>
-        {[today, ...pastDays].map((day) => (
-          <li key={day} className="row">
-            <span className="grow">{dayLabel(day)}</span>
-            {attended.has(day)
-              ? <span className="stamp">출석</span>
-              : <span className="muted">{day === today ? '출석 전' : '결석'}</span>}
-          </li>
-        ))}
-      </ul>
+      <h2 className="list-title">오늘의 출석 순위</h2>
+      {ranking.length === 0 ? (
+        <p className="notice">아직 아무도 출석하지 않았어요. 1등을 노려 보세요.</p>
+      ) : (
+        <ol className="ranking">
+          {ranking.map((row) => (
+            <li key={row.place} className="row" aria-current={row.is_me || undefined}>
+              <span className="place">{row.place}</span>
+              <span className="grow">{row.nickname}{row.is_me && <span className="stamp">나</span>}</span>
+              <time className="value" dateTime={row.attended_at}>{timeFormat.format(new Date(row.attended_at))}</time>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="notice muted">순위는 매일 오전 9시에 새로 시작해요.</p>
     </>
   )
 }

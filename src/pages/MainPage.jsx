@@ -24,13 +24,9 @@ export default function MainPage({ hash }) {
     if (data) setProfile(data)
   }, [])
 
-  // 시트에서 포인트를 고쳤을 수 있으니 탭을 옮기거나 화면으로 돌아올 때마다 다시 읽는다
   useEffect(() => {
     reloadProfile()
-    const onVisible = () => document.visibilityState === 'visible' && reloadProfile()
-    document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [reloadProfile, current])
+  }, [reloadProfile])
 
   return (
     <main className="page">

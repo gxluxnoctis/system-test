@@ -1,4 +1,4 @@
--- 예시 상품. 가격·확률은 임시값이며, 시트 연동 후에는 시트에서 관리한다.
+-- 예시 상품. 가격·확률은 임시값이다.
 -- 다시 실행해도 안전하다.
 insert into public.items (id, name, image_path, price, draw_weight) values
   -- 상점 전용 (draw_weight 0)

@@ -25,21 +25,18 @@ export default function ShopPage({ profile, reloadProfile }) {
 
   const buy = (item) =>
     run('purchase_item', { p_item_id: item.id, p_quantity: 1 }, () => `${item.name} 1개를 샀어요.`)
-  const grantTestPoints = () =>
-    run('grant_test_points', {}, (data) => `테스트용 ${data.points.toLocaleString()}포인트를 받았어요.`)
+  const grantPoints = () =>
+    run('grant_test_points', {}, (data) => `${data.points.toLocaleString()}포인트를 받았어요.`)
 
   return (
     <>
       {error && <p className="notice error" role="alert">{errorMessage(error)}</p>}
       {!items && !error && <p className="notice">불러오는 중…</p>}
       <ul className="shop">
-        {/* 개발 서버(npm run dev)에서만 보이고 배포용 빌드에는 들어가지 않는다 */}
-        {import.meta.env.DEV && (
-          <li className="row">
-            <span className="grow">테스트 포인트 1,000P</span>
-            <button className="small-button" onClick={grantTestPoints} disabled={busy}>받기</button>
-          </li>
-        )}
+        <li className="row">
+          <span className="grow">무료 포인트 1,000P</span>
+          <button className="small-button" onClick={grantPoints} disabled={busy}>받기</button>
+        </li>
         {items?.map((item) => (
             <li key={item.id} className="row">
               <img src={imageUrl(item.image_path)} alt="" />

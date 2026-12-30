@@ -1,5 +1,5 @@
--- 개발용: 로그인한 유저가 스스로 1,000포인트를 받는 함수.
--- 누구나 호출할 수 있으므로 공개 전에 반드시 지운다:
+-- 상점의 무료 포인트 [받기] 버튼: 로그인한 유저가 스스로 1,000포인트를 받는다.
+-- 횟수 제한이 없다. 그만 주려면 아래를 실행하고 ShopPage.jsx의 버튼을 뺀다:
 --   drop function public.grant_test_points();
 create or replace function public.grant_test_points() returns jsonb
 language plpgsql security definer set search_path = '' as $$
