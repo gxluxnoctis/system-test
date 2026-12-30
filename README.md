@@ -1,64 +1,62 @@
-# 인형 상점
+# 시스템 미리보기
 
-출석으로 포인트를 모아 상점과 뽑기에 쓰는 개인 프로젝트. React(Vite) + Supabase.
 
-## 처음 설정
+UI는 (포션님의 힘을 빌려) 전부 수정될 예정입니다. 이런 식의 시스템을 꿈꾸시는 게 맞는지만 함 봐주십시오!!
 
-1. [Supabase](https://supabase.com)에서 프로젝트를 만든다.
-2. SQL Editor에서 `supabase/migrations/0001_init.sql`, `supabase/migrations/0002_admin.sql`, `supabase/migrations/0004_attendance_ranking.sql`, `supabase/migrations/0005_admin_edit_item.sql`, `supabase/migrations/0006_admin_delete_item.sql`, `supabase/seed.sql`, `supabase/dev/test_points.sql`을 차례로 실행한다.
-3. Authentication > Sign In / Providers > Email에서 **Confirm email을 끈다.** 아이디로 가입하므로 인증 메일을 받을 주소가 없다. (비밀번호 찾기 메일도 쓸 수 없다)
-4. `.env.example`을 `.env.local`로 복사하고 프로젝트 URL과 공개 키를 넣는다.
-5. `npm install` 후 `npm run dev`
+구글 시트는 아직 연결 전입니다!
+<br>
+<br>
 
-## 포인트 규칙
+## 접속 주소
 
-`total_points = attendance_points + bonus_points - spent_points` (DB가 자동 계산)
+| 구분 | 주소 | 대상 |
+|---|---|---|
+| **공개** | https://gxluxnoctis.github.io/system-test | 러너 |
+| **관리자** | https://gxluxnoctis.github.io/system-test/#admin | 운영진 |<br>
+<br>
 
-추가 포인트는 SQL Editor에서 지급한다.
+**관리자 계정** : 디스코드에 있습니다! 
 
-```sql
-select public.grant_bonus_points('유저 id', 50, '이벤트 참여');
-```
+<br>
+<br>
 
-출석은 하루 한 번이고 한국 시간 오전 9시에 새 하루가 시작된다. 출석 순위도 이때 초기화된다.
+## 이용 방법
 
-상점의 무료 포인트 버튼은 `grant_test_points()` 함수를 쓴다. 횟수 제한이 없으니 그만 주려면 `drop function public.grant_test_points();`를 실행한다.
+### 공개 사이트
+공개 사이트는 러너에게 공개되는 부분입니다. 회원가입 후 로그인합니다.
 
-출석 보상과 뽑기 비용은 `settings` 테이블에서 바꾼다.
+출석 탭에서 잔여 포인트, 출석 순위를 확인할 수 있습니다.
 
-## 상품
+상점 탭에서 아이템을 구매할 수 있습니다.
 
-- 상점: `price`가 있는 상품 (음식·음료 12개)
-- 뽑기: `draw_weight`가 0보다 큰 상품 (인형 5개)
+뽑기 탭에서 캐릭터 인형을 뽑을 수 있습니다.
 
-## 관리자 페이지
+인벤토리에서 획득한 아이템을 확인 가능합니다.
 
-주소 끝에 `#admin`을 붙여 들어간다. 관리자로 지정된 계정만 열 수 있다.
+<br>
 
-1. SQL Editor에서 `supabase/migrations/0002_admin.sql`, `0005_admin_edit_item.sql`, `0006_admin_delete_item.sql`을 한 번씩 실행한다.
-2. 관리자로 쓸 계정을 사이트에서 가입한 뒤 SQL Editor에서 지정한다.
+### 관리자 사이트
+관리자 사이트는 운영자용 페이지입니다. 사전 준비된 관리자 계정으로 로그인합니다.
 
-```sql
-insert into public.admins select id from auth.users where email = '아이디@id.invalid';
-```
+유저 닉네임과 아이디, 보유 포인트를 확인할 수 있습니다.
 
-상품을 삭제하면 상점과 뽑기에서만 사라지고 이미 얻은 유저의 인벤토리에는 남는다. 되돌리려면:
+상점과 뽑기의 상품을 추가/수정/삭제할 수 있습니다.
 
-```sql
-update public.items set is_active = true where name = '상품 이름';
-```
+<br>
+<br>
 
-## 명령
+## 추후 개선 및 논의
 
-- `npm run dev`: 개발 서버
-- `npm run build`: 배포용 빌드
-- `npm run test:db`: DB 스키마 테스트 (Supabase 없이 실행됨)
+1. 러닝 때에는 회원가입 버튼을 빼고 저희가 아이디와 비밀번호를 만들어서 러너에게 개별 제공하는 식으로 운영하게 될 것 같음. 이에 대한 의견
 
-## 배포
+2. 1번에 이어서 유저 닉네임과 아이디를 통합해도 괜찮을 것 같음(유저 닉네임+비밀번호로 로그인하는 방식)
 
-`main` 브랜치에 올리면 `.github/workflows/deploy.yml`이 GitHub Pages에 배포한다. 처음 한 번 저장소에서 설정한다.
+3. 구글 정책상 앱스크립트 자동 실행으로 시트를 갱신하려면 최소 5분이 걸린답니다(실시간 연동이 어려울 수 있다는 뜻) 이건 해결방법을 찾아보겠습니다…
 
-1. Settings > Pages > Source를 **GitHub Actions**로 선택
-2. Settings > Secrets and variables > Actions > **Variables**에 `VITE_SUPABASE_URL`, `VITE_SUPABASE_KEY` 등록
+4. 구글 시트와 사이트 시스템을 실시간 연동하는 게 불가능할 경우 사이트 내에서 전투와 회의 외의 모든 걸 해결하는 방법도 고려 중
 
-가입을 그만 받으려면 Supabase에서 Allow new users to sign up을 끈다.
+5. 판매 품목, 뽑기 품목, 가격은 추후 조정 필요
+
+
+
+다른 의견 있으면 언제든 불러주세요 사랑합니다~
