@@ -107,6 +107,7 @@ test('관리자가 아니면 관리자 기능을 하나도 쓸 수 없다', asyn
   await assert.rejects(asUser(db, A, 'select * from public.admin_list_users()'), denied)
   await assert.rejects(asUser(db, A, `select public.admin_add_item('가짜', 'https://x/a.png', 1)`), denied)
   await assert.rejects(asUser(db, A, `select public.admin_update_item('pizza', '피자', null, 1)`), denied)
+  await assert.rejects(asUser(db, A, `select public.admin_delete_item('pizza')`), denied)
   await assert.rejects(asUser(db, A, `insert into storage.objects values ('items', 'a.png')`), /row-level security/)
   await assert.rejects(asUser(db, A, `insert into public.admins values ('${A}')`), /permission denied/)
   await assert.rejects(asUser(db, A, 'select * from public.admins'), /permission denied/)
@@ -183,4 +184,21 @@ test('관리자는 상품의 이름, 이미지, 가격을 고칠 수 있고 상�
   await assert.rejects(update('pizza', '피자', 'javascript:alert(1)', 10), /INVALID_ITEM/)
   await assert.rejects(update('nothing', '피자', null, 10), /ITEM_NOT_FOUND/)
   assert.equal((await item('pizza')).price, 200)
+})
+
+test('삭제한 상품은 사거나 뽑을 수 없지만 이미 가진 유저에게는 남는다', async () => {
+  await db.query('insert into public.admins values ($1)', [A])
+  await db.query('select public.grant_bonus_points($1, 1000, null)', [B])
+  await asUser(db, B, `select public.purchase_item('pizza', 1)`)
+
+  await asUser(db, A, `select public.admin_delete_item('pizza')`)
+  await assert.rejects(asUser(db, B, `select public.purchase_item('pizza', 1)`), /ITEM_NOT_FOUND/)
+  await assert.rejects(asUser(db, A, `select public.admin_delete_item('pizza')`), /ITEM_NOT_FOUND/)
+  assert.deepEqual(await asUser(db, B, 'select item_id, quantity from public.inventory'), [{ item_id: 'pizza', quantity: 1 }])
+  assert.equal((await asUser(db, B, `select name from public.items where id = 'pizza'`)).length, 1)
+
+  for (const { id } of (await db.query('select id from public.items where draw_weight > 0')).rows) {
+    await asUser(db, A, 'select public.admin_delete_item($1)', [id])
+  }
+  await assert.rejects(asUser(db, B, 'select public.draw_item()'), /NO_DRAW_ITEMS/)
 })

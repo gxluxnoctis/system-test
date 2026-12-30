@@ -99,6 +99,25 @@ function Items({ kind }) {
   const { items, error, reload } = useItems(kind)
   const [editingId, setEditingId] = useState(null)
   const [savedId, setSavedId] = useState(null)
+  const [deletingId, setDeletingId] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState(null)
+
+  function open({ editing = null, deleting = null }) {
+    setSavedId(null)
+    setMessage(null)
+    setEditingId(editing)
+    setDeletingId(deleting)
+  }
+
+  async function remove(item) {
+    setBusy(true)
+    const { error } = await supabase.rpc('admin_delete_item', { p_id: item.id })
+    if (!error) await reload()
+    setBusy(false)
+    setDeletingId(null)
+    setMessage(error ? { type: 'error', text: errorMessage(error) } : { type: 'info', text: `${item.name} 삭제 완료!` })
+  }
 
   return (
     <>
@@ -106,6 +125,7 @@ function Items({ kind }) {
 
       {error && <p className="notice error" role="alert">{errorMessage(error)}</p>}
       {items && <h2 className="list-title">{isShop ? '상점' : '뽑기'} 상품 {items.length}개</h2>}
+      {message && <p className={`notice ${message.type}`} role="status">{message.text}</p>}
       <ul className="shop">
         {items?.map((item) => {
           const editing = editingId === item.id
@@ -124,14 +144,31 @@ function Items({ kind }) {
                   className="small-button"
                   aria-expanded={editing}
                   aria-label={`${item.name} ${editing ? '수정 닫기' : '수정'}`}
-                  onClick={() => {
-                    setSavedId(null)
-                    setEditingId(editing ? null : item.id)
-                  }}
+                  onClick={() => open({ editing: editing ? null : item.id })}
+                  disabled={busy}
                 >
                   {editing ? '닫기' : '수정'}
                 </button>
+                <button
+                  className="small-button"
+                  aria-expanded={deletingId === item.id}
+                  aria-label={`${item.name} 삭제`}
+                  onClick={() => open({ deleting: item.id })}
+                  disabled={busy}
+                >
+                  삭제
+                </button>
               </div>
+              {deletingId === item.id && (
+                <div className="row confirm" role="group" aria-label={`${item.name} 삭제 확인`}>
+                  <p className="grow">
+                    정말 삭제할까요?
+                    <span className="muted">이미 가진 유저의 인벤토리에는 남아요.</span>
+                  </p>
+                  <button className="small-button" onClick={() => open({})} disabled={busy}>취소</button>
+                  <button className="small-button strong" onClick={() => remove(item)} disabled={busy}>삭제하기</button>
+                </div>
+              )}
               {editing && (
                 <ItemForm
                   isShop={isShop}

@@ -103,6 +103,8 @@ ol { margin: 0; padding: 0; list-style: none; }
 .item-form .field img { width: 48px; height: 48px; object-fit: contain; }
 .item-form input[type='file'] { height: auto; padding: 14px 0; }
 .item-form .main-button { margin-top: 20px; }
+.confirm .muted { display: block; font-size: 14px; }
+.confirm .strong { background: var(--ink); color: #fff; }
 .item-form.editing { padding: 0 0 20px 16px; border-bottom: 1px solid var(--ink); }
 
 /* 인벤토리: 붙어 있는 정사각형 칸 */
