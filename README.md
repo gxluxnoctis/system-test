@@ -39,6 +39,15 @@ select public.grant_bonus_points('유저 id', 50, '이벤트 참여');
 insert into public.admins select id from auth.users where email = '아이디@id.invalid';
 ```
 
+## 구글 시트 연동
+
+유저별 포인트와 보유 아이템을 시트에서 보고, **총 포인트**와 **아이템 개수**를 고치면 사이트에 반영된다. 시트는 본인만 볼 수 있게 둔다.
+
+1. SQL Editor에서 `supabase/migrations/0003_sheet.sql`을 한 번 실행한다.
+2. `select public.create_sheet_token();`을 실행해 나온 연동 암호를 복사한다. 암호가 새면 다시 실행해 바꾼다.
+3. 시트의 확장 프로그램 > Apps Script에 `sheet/Code.gs`를 붙여넣고 저장한 뒤 시트를 새로고침한다.
+4. 메뉴의 사이트 연동 > 연동 시작에서 암호를 입력한다.
+
 ## 명령
 
 - `npm run dev`: 개발 서버

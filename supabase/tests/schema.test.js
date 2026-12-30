@@ -142,3 +142,60 @@ test('관리자가 추가한 상품은 가격이 있으면 상점, 없으면 뽑
   await asUser(db, B, 'select public.purchase_item($1)', [shopId])
   assert.equal((await profile(B)).total_points, 70)
 })
+
+// 시트처럼 로그인 없이 공개 키로 접속한다
+const asSheet = (sql, params) =>
+  db.transaction(async (tx) => {
+    await tx.exec('set local role anon')
+    return (await tx.query(sql, params)).rows
+  })
+const createToken = async () => (await db.query('select public.create_sheet_token() as t')).rows[0].t
+const sheetSet = (token, item, before, after) =>
+  asSheet('select public.sheet_set($1, $2, $3, $4, $5)', [token, A, item, before, after])
+
+test('시트 연동은 암호가 맞아야만 되고 새로 만들면 이전 암호는 막힌다', async () => {
+  await assert.rejects(asSheet('select public.sheet_export(null)'), /BAD_TOKEN/)
+  const old = await createToken()
+  const token = await createToken()
+  await assert.rejects(asSheet('select public.sheet_export($1)', [old]), /BAD_TOKEN/)
+  await assert.rejects(sheetSet(old, null, 0, 5), /BAD_TOKEN/)
+  await assert.rejects(asSheet('select public.create_sheet_token()'), /permission denied/)
+  await assert.rejects(asSheet('select * from public.sheet_tokens'), /permission denied/)
+  await assert.rejects(asUser(db, A, 'select public.sheet_export($1)', [token]), /permission denied/)
+
+  const [{ d }] = await asSheet('select public.sheet_export($1) as d', [token])
+  assert.equal(d.items.length, 17)
+  assert.deepEqual(d.users.map((u) => [u.login_id, u.nickname, u.total, u.items]), [['user_a', '가', 0, {}], ['user_b', '나', 0, {}]])
+})
+
+test('시트에서 고친 총 포인트가 그대로 반영되고, 그 사이 바뀐 값은 덮어쓰지 않는다', async () => {
+  const token = await createToken()
+  await asUser(db, A, 'select public.check_in()')
+  const points = async () => {
+    const p = await profile()
+    return [p.attendance_points, p.bonus_points, p.spent_points, p.total_points]
+  }
+  await sheetSet(token, null, 10, 110)
+  assert.deepEqual(await points(), [10, 100, 0, 110])
+  await sheetSet(token, null, 110, 60)
+  assert.deepEqual(await points(), [10, 50, 0, 60])
+  await sheetSet(token, null, 60, 3)
+  assert.deepEqual(await points(), [10, 0, 7, 3])
+  await assert.rejects(sheetSet(token, null, 60, 999), /STALE/)
+  await assert.rejects(sheetSet(token, null, 3, -1), /INVALID_NUMBER/)
+  assert.equal((await profile()).total_points, 3)
+  const { rows } = await db.query('select sum(amount)::int as sum from public.point_logs where user_id = $1', [A])
+  assert.equal(rows[0].sum, 3)
+})
+
+test('시트에서 아이템을 주고, 개수를 바꾸고, 없앨 수 있다', async () => {
+  const token = await createToken()
+  const owned = async () => (await db.query('select item_id, quantity from public.inventory')).rows
+  await sheetSet(token, 'leblanc', 0, 3)
+  assert.deepEqual(await owned(), [{ item_id: 'leblanc', quantity: 3 }])
+  await sheetSet(token, 'leblanc', 3, 1)
+  assert.deepEqual(await owned(), [{ item_id: 'leblanc', quantity: 1 }])
+  await sheetSet(token, 'leblanc', 1, 0)
+  assert.deepEqual(await owned(), [])
+  await assert.rejects(sheetSet(token, 'nothing', 0, 1), /ITEM_NOT_FOUND/)
+})
