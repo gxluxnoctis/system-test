@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase.js'
+import { useHash } from './lib/useHash.js'
+import AdminPage from './pages/AdminPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
 import MainPage from './pages/MainPage.jsx'
 
 export default function App() {
+  const hash = useHash()
   const [session, setSession] = useState(undefined) // undefined = 확인 중
 
   useEffect(() => {
@@ -24,5 +27,8 @@ export default function App() {
     )
   }
   if (session === undefined) return <main className="page"><p className="notice">불러오는 중…</p></main>
-  return session ? <MainPage key={session.user.id} /> : <AuthPage />
+  if (!session) return <AuthPage />
+  // 메뉴에는 없고 주소 끝에 #admin 을 붙여야 들어갈 수 있다
+  const Page = hash.startsWith('#admin') ? AdminPage : MainPage
+  return <Page key={session.user.id} hash={hash} />
 }

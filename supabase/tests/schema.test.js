@@ -9,7 +9,7 @@ let db
 beforeEach(async () => {
   db = await createLocalDb()
   for (const [id, nickname] of [[A, '가'], [B, '나']]) {
-    await db.query('insert into auth.users values ($1, $2)', [id, { nickname }])
+    await db.query('insert into auth.users values ($1, $2, $3)', [id, { nickname }, `user_${id.slice(-1)}@id.invalid`])
   }
 })
 
@@ -100,4 +100,45 @@ test('테스트 포인트는 본인의 추가 포인트로만 쌓인다', async 
   await asUser(db, A, 'select public.grant_test_points()')
   assert.equal((await profile(A)).bonus_points, 1000)
   assert.equal((await profile(B)).total_points, 0)
+})
+
+test('관리자가 아니면 관리자 기능을 하나도 쓸 수 없다', async () => {
+  const denied = /NOT_ADMIN/
+  await assert.rejects(asUser(db, A, 'select * from public.admin_list_users()'), denied)
+  await assert.rejects(asUser(db, A, `select public.admin_add_item('가짜', 'https://x/a.png', 1)`), denied)
+  await assert.rejects(asUser(db, A, `insert into storage.objects values ('items', 'a.png')`), /row-level security/)
+  await assert.rejects(asUser(db, A, `insert into public.admins values ('${A}')`), /permission denied/)
+  await assert.rejects(asUser(db, A, 'select * from public.admins'), /permission denied/)
+})
+
+test('관리자는 전체 유저의 아이디와 포인트를 볼 수 있다', async () => {
+  await db.query('insert into public.admins values ($1)', [A])
+  await grant(70, B)
+  const users = await asUser(db, A, 'select login_id, nickname, total_points, is_admin from public.admin_list_users() order by login_id')
+  assert.deepEqual(users, [
+    { login_id: 'user_a', nickname: '가', total_points: 0, is_admin: true },
+    { login_id: 'user_b', nickname: '나', total_points: 70, is_admin: false },
+  ])
+})
+
+test('관리자가 추가한 상품은 가격이 있으면 상점, 없으면 뽑기에 나온다', async () => {
+  await db.query('insert into public.admins values ($1)', [A])
+  await asUser(db, A, `insert into storage.objects values ('items', 'a.png')`)
+  await assert.rejects(asUser(db, A, `insert into storage.objects values ('other', 'a.png')`), /row-level security/)
+
+  const add = (name, price) =>
+    asUser(db, A, 'select public.admin_add_item($1, $2, $3) as id', [name, 'https://x/a.png', price]).then((r) => r[0].id)
+  const shopId = await add(' 사과 ', 30)
+  const drawId = await add('새 인형', null)
+  const { rows } = await db.query('select id, name, price, draw_weight from public.items where id = any($1) order by price', [[shopId, drawId]])
+  assert.deepEqual(rows, [
+    { id: shopId, name: '사과', price: 30, draw_weight: 0 },
+    { id: drawId, name: '새 인형', price: null, draw_weight: 20 },
+  ])
+  await assert.rejects(add('', 30), /INVALID_ITEM/)
+  await assert.rejects(add('공짜', 0), /INVALID_ITEM/)
+
+  await grant(100, B)
+  await asUser(db, B, 'select public.purchase_item($1)', [shopId])
+  assert.equal((await profile(B)).total_points, 70)
 })

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { errorMessage } from '../lib/errors.js'
+import { imageUrl } from '../lib/imageUrl.js'
 import { useItems } from '../lib/useItems.js'
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -82,7 +83,7 @@ export default function DrawPage({ profile, reloadProfile }) {
     <>
       <div className="stage">
         {shown && (
-          <img src={`./${shown.image_path}`} alt="" className={revealed ? 'won' : 'silhouette'} />
+          <img src={imageUrl(shown.image_path)} alt="" className={revealed ? 'won' : 'silhouette'} />
         )}
         <p className={`title ${message?.type ?? ''}`} role="status">{message?.text}</p>
       </div>
@@ -96,7 +97,7 @@ export default function DrawPage({ profile, reloadProfile }) {
       <ul className="lineup" aria-label="나오는 상품">
         {items.map((item) => (
           <li key={item.id}>
-            <img src={`./${item.image_path}`} alt={item.name} />
+            <img src={imageUrl(item.image_path)} alt={item.name} />
           </li>
         ))}
       </ul>

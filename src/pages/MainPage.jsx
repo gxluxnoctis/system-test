@@ -13,18 +13,7 @@ const TABS = [
   { hash: '#inventory', name: '인벤토리', Page: InventoryPage },
 ]
 
-function useHash() {
-  const [hash, setHash] = useState(window.location.hash)
-  useEffect(() => {
-    const update = () => setHash(window.location.hash)
-    window.addEventListener('hashchange', update)
-    return () => window.removeEventListener('hashchange', update)
-  }, [])
-  return hash
-}
-
-export default function MainPage() {
-  const hash = useHash()
+export default function MainPage({ hash }) {
   const { Page, hash: current } = TABS.find((tab) => tab.hash === hash) ?? TABS[0]
   const [profile, setProfile] = useState(null)
   const [error, setError] = useState(null)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { errorMessage } from '../lib/errors.js'
+import { imageUrl } from '../lib/imageUrl.js'
 import { useItems } from '../lib/useItems.js'
 
 export default function ShopPage({ profile, reloadProfile }) {
@@ -41,7 +42,7 @@ export default function ShopPage({ profile, reloadProfile }) {
         )}
         {items?.map((item) => (
             <li key={item.id} className="row">
-              <img src={`./${item.image_path}`} alt="" />
+              <img src={imageUrl(item.image_path)} alt="" />
               <div className="grow">
                 <h3>{item.name}</h3>
                 <p className="sub">

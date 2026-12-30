@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { errorMessage } from '../lib/errors.js'
+import { imageUrl } from '../lib/imageUrl.js'
 
 const COLUMNS = 4
 const MIN_SLOTS = COLUMNS * 5
@@ -52,7 +53,7 @@ export default function InventoryPage() {
               aria-pressed={item.id === selected.id}
               aria-label={`${item.name} ${item.quantity}개`}
             >
-              <img src={`./${item.image_path}`} alt="" />
+              <img src={imageUrl(item.image_path)} alt="" />
               {item.quantity > 1 && <span className="count">{item.quantity.toLocaleString()}</span>}
             </button>
           </li>

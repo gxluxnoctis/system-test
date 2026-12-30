@@ -5,7 +5,7 @@
 ## 처음 설정
 
 1. [Supabase](https://supabase.com)에서 프로젝트를 만든다.
-2. SQL Editor에서 `supabase/migrations/0001_init.sql`, `supabase/seed.sql`을 차례로 실행한다.
+2. SQL Editor에서 `supabase/migrations/0001_init.sql`, `supabase/migrations/0002_admin.sql`, `supabase/seed.sql`을 차례로 실행한다.
 3. (개발용) 상점의 테스트 포인트 버튼을 쓰려면 `supabase/dev/test_points.sql`도 실행한다. **공개 전에는 `drop function public.grant_test_points();`로 지운다.**
 4. Authentication > Sign In / Providers > Email에서 **Confirm email을 끈다.** 아이디로 가입하므로 인증 메일을 받을 주소가 없다. (비밀번호 찾기 메일도 쓸 수 없다)
 5. `.env.example`을 `.env.local`로 복사하고 프로젝트 URL과 공개 키를 넣는다.
@@ -27,6 +27,17 @@ select public.grant_bonus_points('유저 id', 50, '이벤트 참여');
 
 - 상점: `price`가 있는 상품 (음식·음료 12개)
 - 뽑기: `draw_weight`가 0보다 큰 상품 (인형 5개)
+
+## 관리자 페이지
+
+주소 끝에 `#admin`을 붙여 들어간다. 관리자로 지정된 계정만 열 수 있다.
+
+1. SQL Editor에서 `supabase/migrations/0002_admin.sql`을 한 번 실행한다.
+2. 관리자로 쓸 계정을 사이트에서 가입한 뒤 SQL Editor에서 지정한다.
+
+```sql
+insert into public.admins select id from auth.users where email = '아이디@id.invalid';
+```
 
 ## 명령
 

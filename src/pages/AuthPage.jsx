@@ -52,9 +52,9 @@ export default function AuthPage() {
           <input
             name="id"
             required
-            pattern={isSignUp ? '[A-Za-z0-9_]{4,20}' : '[A-Za-z0-9_]+'}
-            title={isSignUp ? '영문, 숫자, 밑줄(_)로 4~20자' : '영문, 숫자, 밑줄(_)만 쓸 수 있어요'}
-            placeholder={isSignUp ? '영문, 숫자 4~20자' : undefined}
+            pattern="[A-Za-z0-9_]+"
+            title="영문, 숫자, 밑줄(_)만 쓸 수 있어요"
+            placeholder={isSignUp ? '영문, 숫자' : undefined}
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
@@ -66,8 +66,7 @@ export default function AuthPage() {
             name="password"
             type="password"
             required
-            minLength={isSignUp ? 8 : undefined}
-            placeholder={isSignUp ? '8자 이상' : undefined}
+            placeholder={isSignUp ? '6자 이상' : undefined}
             autoComplete={isSignUp ? 'new-password' : 'current-password'}
           />
         </label>
@@ -76,18 +75,15 @@ export default function AuthPage() {
           {busy ? '처리 중…' : isSignUp ? '가입하기' : '로그인'}
         </button>
       </form>
-      {/* 실사용 계정은 운영자가 만들어 주므로 가입은 개발 서버에서만 보인다 */}
-      {import.meta.env.DEV && (
-        <button
-          className="text-button"
-          onClick={() => {
-            setIsSignUp(!isSignUp)
-            setMessage(null)
-          }}
-        >
-          {isSignUp ? '로그인으로 돌아가기' : '회원가입'}
-        </button>
-      )}
+      <button
+        className="text-button"
+        onClick={() => {
+          setIsSignUp(!isSignUp)
+          setMessage(null)
+        }}
+      >
+        {isSignUp ? '로그인으로 돌아가기' : '회원가입'}
+      </button>
     </main>
   )
 }

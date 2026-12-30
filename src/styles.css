@@ -78,7 +78,7 @@ button:disabled { cursor: default; }
 .field input { flex: 1; min-width: 0; height: 56px; padding: 0; background: none; outline: none; }
 .field input::placeholder { color: var(--muted); }
 .field:focus-within { border-color: var(--ink); box-shadow: 0 1px 0 var(--ink); }
-.auth .message { padding-top: 14px; }
+.auth .message, .add-item .message { padding-top: 14px; }
 .auth .main-button { margin: 24px 0 18px; }
 .auth .text-button { align-self: center; padding: 8px; }
 
@@ -88,9 +88,15 @@ button:disabled { cursor: default; }
 .stamp { padding: 1px 8px; background: var(--ink); color: #fff; font-weight: 600; }
 
 /* 상점 */
-.shop img { width: 64px; height: 64px; }
+.shop img { width: 64px; height: 64px; object-fit: contain; }
 .toast { position: fixed; inset: auto 20px 20px; max-width: 520px; margin: 0 auto; padding: 16px 20px; background: var(--ink); color: #fff; font-weight: 600; }
 .toast:empty { display: none; }
+
+/* 관리자 */
+.foot a { color: inherit; text-underline-offset: 3px; }
+.add-item .field img { width: 48px; height: 48px; object-fit: contain; }
+.add-item input[type='file'] { height: auto; padding: 14px 0; }
+.add-item .main-button { margin-top: 20px; }
 
 /* 인벤토리: 붙어 있는 정사각형 칸 */
 .selected-item { display: flex; justify-content: space-between; gap: 16px; padding: 20px 0 14px; font-weight: 600; }
@@ -105,13 +111,13 @@ button:disabled { cursor: default; }
 
 /* 뽑기: 실루엣이 바뀌다가 하나로 확정된다 */
 .stage { flex: 1; min-height: 380px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px 0; text-align: center; }
-.stage img { width: 252px; height: 288px; }
+.stage img { width: 252px; height: 288px; object-fit: contain; }
 .stage .silhouette { filter: brightness(0); }
 .stage .won { animation: reveal 0.45s steps(5); }
 @keyframes reveal { 0% { filter: brightness(0); transform: scale(1); } 50% { transform: scale(1.14); } }
 .stage p { min-height: 29px; }
-.lineup { display: flex; justify-content: space-between; margin-top: 20px; }
-.lineup img { width: 42px; height: 48px; }
+.lineup { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 12px 16px; margin-top: 20px; }
+.lineup img { width: 42px; height: 48px; object-fit: contain; }
 
 @media (max-width: 359px) { .top nav { gap: 10px; } .top.title { font-size: 17px; } .dolls img { width: 52px; height: 60px; } }
 @media (prefers-reduced-motion: reduce) { .stage .won { animation: none; } }
