@@ -1,5 +1,5 @@
 -- 예시 상품. 가격·확률은 임시값이다.
--- 다시 실행해도 안전하다.
+-- 다시 실행하면 이 상품들의 이름·이미지·가격이 아래 값으로 돌아간다. (관리자 페이지에서 고친 내용이 사라짐)
 insert into public.items (id, name, image_path, price, draw_weight) values
   -- 상점 전용 (draw_weight 0)
   ('carrot',      '당근',              'items/carrot.png', 20, 0),

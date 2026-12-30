@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { errorMessage } from '../lib/errors.js'
 import { imageUrl } from '../lib/imageUrl.js'
@@ -6,8 +6,8 @@ import { useItems } from '../lib/useItems.js'
 
 const TABS = [
   { hash: '#admin', name: '유저' },
-  { hash: '#admin/shop', name: '상점 추가' },
-  { hash: '#admin/draw', name: '뽑기 추가' },
+  { hash: '#admin/shop', name: '상점' },
+  { hash: '#admin/draw', name: '뽑기' },
 ]
 const IMAGE_TYPES = { 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/jpeg': 'jpg' }
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024
@@ -50,8 +50,8 @@ export default function AdminPage({ hash }) {
         </nav>
       </header>
       {current.hash === '#admin' && <Users />}
-      {current.hash === '#admin/shop' && <AddItem key="shop" kind="shop" />}
-      {current.hash === '#admin/draw' && <AddItem key="draw" kind="draw" />}
+      {current.hash === '#admin/shop' && <Items key="shop" kind="shop" />}
+      {current.hash === '#admin/draw' && <Items key="draw" kind="draw" />}
       <footer className="foot">
         <a href="#attendance">사이트로 가기</a>
         <button className="text-button" onClick={() => supabase.auth.signOut()}>로그아웃</button>
@@ -94,16 +94,72 @@ function Users() {
   )
 }
 
-function AddItem({ kind }) {
+function Items({ kind }) {
   const isShop = kind === 'shop'
   const { items, error, reload } = useItems(kind)
+  const [editingId, setEditingId] = useState(null)
+  const [savedId, setSavedId] = useState(null)
+
+  return (
+    <>
+      <ItemForm isShop={isShop} onSaved={reload} />
+
+      {error && <p className="notice error" role="alert">{errorMessage(error)}</p>}
+      {items && <h2 className="list-title">{isShop ? '상점' : '뽑기'} 상품 {items.length}개</h2>}
+      <ul className="shop">
+        {items?.map((item) => {
+          const editing = editingId === item.id
+          return (
+            <li key={item.id}>
+              <div className="row">
+                <img src={imageUrl(item.image_path)} alt="" />
+                <div className="grow">
+                  <h3>{item.name}</h3>
+                  <p className="sub" role="status">
+                    {isShop && <strong>{item.price.toLocaleString()}P</strong>}
+                    {savedId === item.id && <span>수정했어요</span>}
+                  </p>
+                </div>
+                <button
+                  className="small-button"
+                  aria-expanded={editing}
+                  aria-label={`${item.name} ${editing ? '수정 닫기' : '수정'}`}
+                  onClick={() => {
+                    setSavedId(null)
+                    setEditingId(editing ? null : item.id)
+                  }}
+                >
+                  {editing ? '닫기' : '수정'}
+                </button>
+              </div>
+              {editing && (
+                <ItemForm
+                  isShop={isShop}
+                  item={item}
+                  onSaved={async () => {
+                    await reload()
+                    setEditingId(null)
+                    setSavedId(item.id)
+                  }}
+                />
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
+}
+
+// item 이 있으면 수정, 없으면 추가
+function ItemForm({ isShop, item, onSaved }) {
   const [preview, setPreview] = useState(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null)
 
   useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview])
 
-  const pickImage = useCallback((event) => {
+  function pickImage(event) {
     const file = event.target.files[0]
     let problem = null
     if (file && !IMAGE_TYPES[file.type]) problem = 'PNG, WebP, GIF, JPG 이미지만 올릴 수 있어요.'
@@ -111,72 +167,76 @@ function AddItem({ kind }) {
     if (problem) event.target.value = ''
     setMessage(problem && { type: 'error', text: problem })
     setPreview(file && !problem ? URL.createObjectURL(file) : null)
-  }, [])
+  }
+
+  async function save(form) {
+    const { image, name, price } = Object.fromEntries(new FormData(form))
+    const values = { p_name: name.trim(), p_image_url: null, p_price: isShop ? Number(price) : null }
+    if (image.size > 0) {
+      const bucket = supabase.storage.from('items')
+      const path = `${crypto.randomUUID()}.${IMAGE_TYPES[image.type]}`
+      const { error } = await bucket.upload(path, image, { contentType: image.type, cacheControl: '31536000' })
+      if (error) return error
+      values.p_image_url = bucket.getPublicUrl(path).data.publicUrl
+    }
+    const { error } = item
+      ? await supabase.rpc('admin_update_item', { p_id: item.id, ...values })
+      : await supabase.rpc('admin_add_item', values)
+    return error
+  }
 
   async function submit(event) {
     event.preventDefault()
     const form = event.currentTarget
-    const { image, name, price } = Object.fromEntries(new FormData(form))
+    const name = form.elements.name.value.trim()
     setBusy(true)
     setMessage(null)
-
-    const bucket = supabase.storage.from('items')
-    const path = `${crypto.randomUUID()}.${IMAGE_TYPES[image.type]}`
-    let { error } = await bucket.upload(path, image, { contentType: image.type, cacheControl: '31536000' })
-    if (!error) {
-      ;({ error } = await supabase.rpc('admin_add_item', {
-        p_name: name.trim(),
-        p_image_url: bucket.getPublicUrl(path).data.publicUrl,
-        p_price: isShop ? Number(price) : null,
-      }))
-    }
-    setBusy(false)
+    const error = await save(form)
     if (error) {
       setMessage({ type: 'error', text: errorMessage(error) })
-      return
+    } else {
+      if (!item) {
+        form.reset()
+        setPreview(null)
+        setMessage({ type: 'info', text: `${name} 추가 완료!` })
+      }
+      await onSaved()
     }
-    form.reset()
-    setPreview(null)
-    setMessage({ type: 'info', text: `${name.trim()} 추가 완료!` })
-    reload()
+    setBusy(false)
   }
 
+  const label = item ? '저장' : isShop ? '상점에 추가' : '뽑기에 추가'
   return (
-    <>
-      <form className="add-item" onSubmit={submit}>
+    <form className={`item-form ${item ? 'editing' : ''}`} onSubmit={submit}>
+      <label className="field">
+        <span>{item ? '새 이미지' : '이미지'}</span>
+        <input name="image" type="file" accept={Object.keys(IMAGE_TYPES).join(',')} required={!item} onChange={pickImage} />
+        {preview && <img src={preview} alt="고른 이미지 미리보기" />}
+      </label>
+      <label className="field">
+        <span>이름</span>
+        <input name="name" defaultValue={item?.name} required maxLength={30} pattern=".*\S.*" autoComplete="off" />
+      </label>
+      {isShop && (
         <label className="field">
-          <span>이미지</span>
-          <input name="image" type="file" accept={Object.keys(IMAGE_TYPES).join(',')} required onChange={pickImage} />
-          {preview && <img src={preview} alt="고른 이미지 미리보기" />}
+          <span>가격</span>
+          <input
+            name="price"
+            type="number"
+            inputMode="numeric"
+            defaultValue={item?.price}
+            required
+            min={1}
+            max={1000000}
+            step={1}
+            placeholder="포인트"
+          />
         </label>
-        <label className="field">
-          <span>이름</span>
-          <input name="name" required maxLength={30} pattern=".*\S.*" autoComplete="off" />
-        </label>
-        {isShop && (
-          <label className="field">
-            <span>가격</span>
-            <input name="price" type="number" inputMode="numeric" required min={1} max={1000000} step={1} placeholder="포인트" />
-          </label>
-        )}
-        {!isShop && <p className="message muted">뽑기는 실루엣이 보이도록 배경이 투명한 이미지를 써 주세요.</p>}
-        {message && <p className={`message ${message.type}`} role="status">{message.text}</p>}
-        <button className="main-button" disabled={busy}>
-          {busy ? '추가하는 중…' : isShop ? '상점에 추가' : '뽑기에 추가'}
-        </button>
-      </form>
-
-      {error && <p className="notice error" role="alert">{errorMessage(error)}</p>}
-      {items && <h2 className="list-title">{isShop ? '상점' : '뽑기'} 상품 {items.length}개</h2>}
-      <ul className="shop">
-        {items?.map((item) => (
-          <li key={item.id} className="row">
-            <img src={imageUrl(item.image_path)} alt="" />
-            <h3 className="grow">{item.name}</h3>
-            {isShop && <span className="value">{item.price.toLocaleString()}P</span>}
-          </li>
-        ))}
-      </ul>
-    </>
+      )}
+      {item && <p className="message muted">이미지는 바꿀 때만 고르세요.</p>}
+      {!item && !isShop && <p className="message muted">뽑기는 실루엣이 보이도록 배경이 투명한 이미지를 써 주세요.</p>}
+      {message && <p className={`message ${message.type}`} role="status">{message.text}</p>}
+      <button className="main-button" disabled={busy}>{busy ? '저장하는 중…' : label}</button>
+    </form>
   )
 }

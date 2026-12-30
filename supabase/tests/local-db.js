@@ -29,6 +29,7 @@ export async function createLocalDb() {
   await db.exec(await read('../migrations/0001_init.sql'))
   await db.exec(await read('../migrations/0002_admin.sql'))
   await db.exec(await read('../migrations/0004_attendance_ranking.sql'))
+  await db.exec(await read('../migrations/0005_admin_edit_item.sql'))
   await db.exec(await read('../seed.sql'))
   await db.exec(await read('../dev/test_points.sql'))
   return db

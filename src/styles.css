@@ -78,7 +78,7 @@ button:disabled { cursor: default; }
 .field input { flex: 1; min-width: 0; height: 56px; padding: 0; background: none; outline: none; }
 .field input::placeholder { color: var(--muted); }
 .field:focus-within { border-color: var(--ink); box-shadow: 0 1px 0 var(--ink); }
-.auth .message, .add-item .message { padding-top: 14px; }
+.auth .message, .item-form .message { padding-top: 14px; }
 .auth .main-button { margin: 24px 0 18px; }
 .auth .text-button { align-self: center; padding: 8px; }
 
@@ -100,9 +100,10 @@ ol { margin: 0; padding: 0; list-style: none; }
 
 /* 관리자 */
 .foot a { color: inherit; text-underline-offset: 3px; }
-.add-item .field img { width: 48px; height: 48px; object-fit: contain; }
-.add-item input[type='file'] { height: auto; padding: 14px 0; }
-.add-item .main-button { margin-top: 20px; }
+.item-form .field img { width: 48px; height: 48px; object-fit: contain; }
+.item-form input[type='file'] { height: auto; padding: 14px 0; }
+.item-form .main-button { margin-top: 20px; }
+.item-form.editing { padding: 0 0 20px 16px; border-bottom: 1px solid var(--ink); }
 
 /* 인벤토리: 붙어 있는 정사각형 칸 */
 .selected-item { display: flex; justify-content: space-between; gap: 16px; padding: 20px 0 14px; font-weight: 600; }

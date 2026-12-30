@@ -106,6 +106,7 @@ test('관리자가 아니면 관리자 기능을 하나도 쓸 수 없다', asyn
   const denied = /NOT_ADMIN/
   await assert.rejects(asUser(db, A, 'select * from public.admin_list_users()'), denied)
   await assert.rejects(asUser(db, A, `select public.admin_add_item('가짜', 'https://x/a.png', 1)`), denied)
+  await assert.rejects(asUser(db, A, `select public.admin_update_item('pizza', '피자', null, 1)`), denied)
   await assert.rejects(asUser(db, A, `insert into storage.objects values ('items', 'a.png')`), /row-level security/)
   await assert.rejects(asUser(db, A, `insert into public.admins values ('${A}')`), /permission denied/)
   await assert.rejects(asUser(db, A, 'select * from public.admins'), /permission denied/)
@@ -162,4 +163,24 @@ test('순위는 오늘 출석한 순서이고 어제 출석은 빠진다', async
     { place: 1, nickname: '나', is_me: false },
     { place: 2, nickname: '가', is_me: true },
   ])
+})
+
+test('관리자는 상품의 이름, 이미지, 가격을 고칠 수 있고 상점과 뽑기는 섞이지 않는다', async () => {
+  await db.query('insert into public.admins values ($1)', [A])
+  const update = (...values) => asUser(db, A, 'select public.admin_update_item($1, $2, $3, $4)', values)
+  const item = async (id) =>
+    (await db.query('select name, image_path, price, draw_weight from public.items where id = $1', [id])).rows[0]
+
+  await update('pizza', ' 큰 피자 ', null, 200)
+  assert.deepEqual(await item('pizza'), { name: '큰 피자', image_path: 'items/pizza.png', price: 200, draw_weight: 0 })
+  await update('leblanc', '르블랑', 'https://x/new.png', null)
+  assert.deepEqual(await item('leblanc'), { name: '르블랑', image_path: 'https://x/new.png', price: null, draw_weight: 20 })
+
+  await assert.rejects(update('pizza', '피자', null, null), /INVALID_ITEM/)
+  await assert.rejects(update('leblanc', '르블랑', null, 100), /INVALID_ITEM/)
+  await assert.rejects(update('pizza', '피자', null, 0), /INVALID_ITEM/)
+  await assert.rejects(update('pizza', ' ', null, 10), /INVALID_ITEM/)
+  await assert.rejects(update('pizza', '피자', 'javascript:alert(1)', 10), /INVALID_ITEM/)
+  await assert.rejects(update('nothing', '피자', null, 10), /ITEM_NOT_FOUND/)
+  assert.equal((await item('pizza')).price, 200)
 })
